@@ -123,8 +123,8 @@ export class TypeScriptConfigBuilder {
             compilerOptions,
 
             include: [
-                '../assets/**/*',
-                '../extensions/**/*'
+                '../assets/**/*.ts',
+                '../extensions/**/*.ts'
             ],
             exclude: [
                 '../node_modules',
