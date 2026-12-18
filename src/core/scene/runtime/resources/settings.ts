@@ -131,7 +131,7 @@ async function generatePreviewSettings(startScene: string, sceneEditor: boolean)
         // builtinResMgr.get 到 null，报 "Failed to load builtinMaterial"(errorID 9642)。
         // 同时这也让浏览器预览真正按项目配置的物理后端运行（切后端后能生效）。
         await fillIncludeModulesFromProjectConfig(options as any);
-        // 解析有效启动场景：显式入参 > 构建配置（扁平或 packages 嵌套）> 项目首个场景。
+        // 解析有效启动场景：显式入参 > 构建配置（扁平或 packages 嵌套）> 项目首个非模板场景。
         // 预览模式下 builder 不会校验/补全 startScene（见 setting-task/asset.ts），
         // 留空或指向已删除的场景都会导致前端请求 /scene/<uuid>.json 404。
         // 因此每个候选都要校验在 asset-db 中真实存在，否则继续回退。
@@ -204,6 +204,20 @@ export async function isPreviewSettingsReady(startScene = ''): Promise<boolean> 
     }
 }
 
+const INTERNAL_DEFAULT_SCENE_PREFIX = 'db://internal/default_file_content/';
+
+/**
+ * 预览默认启动场景：跳过引擎自带的空模板场景，优先用项目里的第一个场景。
+ * 查询结果会把 internal 模板排在前面，直接取 [0] 会打开只有 Canvas/Camera 的黑屏。
+ */
+export function pickPreviewStartScene(scenes: Array<{ url?: string; uuid?: string }> | null | undefined): string {
+    if (!scenes?.length) {
+        return '';
+    }
+    const projectScene = scenes.find((scene) => scene.uuid && scene.url && !scene.url.startsWith(INTERNAL_DEFAULT_SCENE_PREFIX));
+    return projectScene?.uuid || scenes.find((scene) => scene.uuid)?.uuid || '';
+}
+
 /**
  * 项目未配置启动场景（或配置已失效）时，回退到项目中的第一个场景资源。
  */
@@ -211,8 +225,9 @@ async function resolveDefaultStartScene(): Promise<string> {
     try {
         const { assetManager } = await import('../../../assets/index');
         const scenes = assetManager.queryAssetInfos({ ccType: 'cc.SceneAsset' });
-        if (scenes && scenes.length) {
-            return scenes[0].uuid;
+        const uuid = pickPreviewStartScene(scenes);
+        if (uuid) {
+            return uuid;
         }
         console.warn('[Preview Server] No scene asset found in project; launch scene will be empty.');
     } catch (err) {

@@ -9,6 +9,7 @@ import { MakeCommand } from './make';
 import { RunCommand } from './run';
 import { UploadCommand } from './upload';
 import { PublishCommand } from './publish';
+import { PreviewCommand } from './preview';
 
 export { BaseCommand, CommandUtils } from './base';
 export { BuildCommand } from './build';
@@ -18,11 +19,12 @@ export { MakeCommand } from './make';
 export { RunCommand } from './run';
 export { UploadCommand } from './upload';
 export { PublishCommand } from './publish';
+export { PreviewCommand } from './preview';
 
 /**
  * 所有命令类的类型
  */
-export type CommandClass = BuildCommand | McpServerCommand | CreateCommand | MakeCommand | RunCommand | UploadCommand | PublishCommand;
+export type CommandClass = BuildCommand | McpServerCommand | CreateCommand | MakeCommand | RunCommand | UploadCommand | PublishCommand | PreviewCommand;
 
 /**
  * 命令注册器

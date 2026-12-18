@@ -2,7 +2,7 @@ import { join } from 'path';
 import { IBuildCommandOption, Platform } from './builder/@types/protected';
 import utils from './base/utils';
 import { newConsole } from './base/console';
-import { startServer } from '../server';
+import { startServer, getServerUrl } from '../server';
 import { GlobalConfig, GlobalPaths } from '../global';
 import scripting from './scripting';
 import { startupScene } from './scene';
@@ -192,6 +192,52 @@ export default class Launcher {
             platform,
             dest,
         });
+    }
+
+    /**
+     * 动态托管浏览器游戏预览：不打正式包，按当前项目资源和脚本直接跑启动场景。
+     */
+    async startGamePreview(options: { port?: number; scene?: string; open?: boolean } = {}) {
+        await this.import();
+        this.serverStarted = true;
+        await startServer(options.port);
+
+        const { init: initBuilder } = await import('./builder');
+        await initBuilder();
+
+        const { middlewareService } = await import('../server/middleware');
+        const { default: GamePreviewMiddleware } = await import('./preview/game-preview.middleware');
+        middlewareService.register('GamePreview', GamePreviewMiddleware);
+
+        const { getExternalGamePreviewUrl } = await import('./preview/game-preview-url');
+        const serverUrl = getServerUrl();
+        const url = getExternalGamePreviewUrl(serverUrl, options.scene);
+        console.log(`Game preview: ${url}`);
+        await this.printPreviewScenes(options.scene);
+        if (options.open !== false) {
+            const { openUrlAsync } = await import('./builder/platforms/web-common/utils');
+            await openUrlAsync(url);
+        }
+    }
+
+    private async printPreviewScenes(scene?: string) {
+        try {
+            const { assetManager } = await import('./assets');
+            const { getCachedPreviewSettings } = await import('./scene/runtime/resources/settings');
+            const { settings } = await getCachedPreviewSettings(scene || '');
+            const launchUuid = (settings as any)?.launch?.launchScene || '';
+            const launchInfo = launchUuid ? assetManager.queryAssetInfo(launchUuid) : null;
+            console.log(`Launch scene: ${launchInfo?.url || launchUuid || '(none)'}`);
+            const scenes = assetManager.queryAssetInfos({ ccType: 'cc.SceneAsset' });
+            if (scenes?.length) {
+                console.log('Available scenes (switch via ?scene=<url-or-uuid>):');
+                for (const item of scenes) {
+                    console.log(`  ${item.url}  ${item.uuid}`);
+                }
+            }
+        } catch (err) {
+            console.warn('[Preview] Failed to list scenes:', err);
+        }
     }
 
     async close() {

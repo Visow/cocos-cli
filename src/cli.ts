@@ -3,7 +3,7 @@ import { initSentry } from './core/base/sentry';
 initSentry();
 
 import { Command } from 'commander';
-import { BuildCommand, McpServerCommand, CommandRegistry, CreateCommand, MakeCommand, RunCommand, UploadCommand, PublishCommand } from './commands';
+import { BuildCommand, McpServerCommand, CommandRegistry, CreateCommand, MakeCommand, RunCommand, UploadCommand, PublishCommand, PreviewCommand } from './commands';
 import { config } from './display/config';
 import { setEnginePathOverride } from './global';
 import { DoctorCommand } from './commands/doctor';
@@ -32,6 +32,7 @@ const commandRegistry = new CommandRegistry();
 commandRegistry.register(new CreateCommand(program));
 commandRegistry.register(new BuildCommand(program));
 commandRegistry.register(new McpServerCommand(program));
+commandRegistry.register(new PreviewCommand(program));
 commandRegistry.register(new MakeCommand(program));
 commandRegistry.register(new RunCommand(program));
 commandRegistry.register(new UploadCommand(program));
